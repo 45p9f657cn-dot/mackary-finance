@@ -1,5 +1,5 @@
-const CACHE = 'mackary-finance-pwa-v51';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './push-config.json'];
+const CACHE = 'mackary-finance-pwa-v52';
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './push-config.json', './supabase-config.json'];
 
 self.addEventListener('push', event => {
   let message = {};
