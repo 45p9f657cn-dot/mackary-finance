@@ -25,11 +25,13 @@ The app is hosted over HTTPS and can be installed from its **Install app** instr
 
 For inventory barcode scanning, open the Business workspace and tap **Scan** beside the menu search. Allow camera access when asked. You can also take a barcode photo if live camera scanning is unavailable. The scanning library is loaded on demand, so an internet connection is needed the first time it is used. If the camera is blocked, enter the barcode manually.
 
-## Profiles, records, and backups
+## Profiles, encrypted sync, and backups
 
-The app has **no password login and no online user accounts**. The name and workspace type selected at setup identify the local profile only. Your records are stored in the browser on that device; Individual and Business records are kept separate. They do not sync to another phone or browser, and the records are not encrypted. Anyone who can use that browser on the device may be able to open the app.
+The app keeps an offline local profile for quick access. In **Monthly reports → Backup & restore**, you can also create a Supabase sync account and move an encrypted copy between devices. Cloud upload is manual: sign in, enter the same encryption passphrase on each device, unlock the vault, then choose **Upload this device** or **Restore from cloud**. The passphrase is separate from your account password and cannot be reset. If lost, the cloud copy cannot be decrypted.
 
-Use **Monthly reports → Download backup** to save a copy of both workspaces. Store the file somewhere private. **Restore backup** replaces the records currently stored on that device. Do not clear the browser's site data if you need records that have not been backed up. To move records to another device, download a backup on the original device and restore it on the other device.
+Before sync can be used, open the Supabase project's SQL Editor and run [supabase/schema.sql](supabase/schema.sql) once. The app encrypts the full backup in the browser with AES-GCM and a PBKDF2-derived key before upload; the database holds only ciphertext, salt, and nonce. Row-level policies restrict vault reads to the signed-in account. A restore replaces both workspaces on that device after confirmation. If two devices have changed the vault, restore the latest version before uploading again.
+
+Records remain on this device until you explicitly upload them. Downloaded JSON backups are also available; keep them private. Do not clear the browser's site data unless you have a backup. Supabase project configuration uses the public publishable key; never put a Supabase secret or service-role key in this repository.
 
 ## Background phone reminders
 
