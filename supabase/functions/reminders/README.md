@@ -1,28 +1,31 @@
 # Supabase phone reminders
 
-This service sends bill, debt, and expected-income reminders to a subscribed phone when the app is closed. It stores only the phone's push subscription and reminder names, amounts, purposes, and dates. It does not upload other finance records.
+This service sends bill, debt, and expected-income reminders to a subscribed phone when the app is closed. It stores only the phone's push subscription and reminder names, amounts, purposes, and dates. Other finance records stay on the phone.
 
-## One-time setup
+Project: [Supabase Dashboard](https://supabase.com/dashboard/project/pxbsdkxypwjrygxdquce)
 
-Use the Supabase project at `https://supabase.com/dashboard/project/pxbsdkxypwjrygxdquce`.
+## Deploy the function
 
-1. Create an Edge Function named `reminders` in **Edge Functions**. Paste the contents of `index.ts` and deploy it. The function has a dependency on `@supabase/supabase-js` and `@block65/webcrypto-web-push), which Supabase resolves from the npm imports.
-2. In **Edge Function Secrets**, add:
-   - `VAPID_SERVER_PUBLIC_KEY`
-   - `VAPID_SERVER_PRIVATE_KEY`
-   - `REMINDER_CRON_SECRET`
-   - `VAPID_SUBJECT` set to `https://45p9f657cn-dot.github.io/mackary-finance/`
-   
-   Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to deployed functions. If your project does not provide `SUPABASE_SERVICE_ROLE_KEY), add it as a secret from **Project Settings → API Keys**. Never put this key in GitHub or in the app.
-3. Generate a VAPID key pair on your computer with Node.js installed:
+1. In Supabase Dashboard, open **Edge Functions** and create a function named `reminders`.
+2. Copy all of `index.ts` into the function editor and deploy it. Keep the function's public JWT verification turned **off**; the code checks a per-device token and a separate private cron token itself.
+3. Generate a VAPID key pair on a computer with Node.js installed:
    
    ```sh
    npx --yes web-push generate-vapid-keys
    ```
    
-   Put the public key in `VAPID_SERVER_PUBLIC_KEY` and the private key in `VAPID_SERVER_PRIVATE_KEY`. Keep the private key only in Supabase Edge Function Secrets.
-4. Run `phone-reminders.sql` in **SQL Editor**. It creates the two private tables, enables the daily scheduler, and creates a random cron secret in Supabase Vault.
-5. Copy the secret into Edge Function Secrets:
+   Copy the **public** key and **private** key. In **Edge Function Secrets**, save:
+   
+   | Secret name | Value |
+   | --- | --- |
+   | `VAPID_SERVER_PUBLIC_KEY` | Generated public key |
+   | `VAPID_SERVER_PRIVATE_KEY` | Generated private key |
+   | `VAPID_SUBJECT` | `https://45p9f657cn-dot.github.io/mackary-finance/` |
+   | `REMINDER_CRON_SECRET` | Generated in the next section |
+   
+   Keep the private VAPID key and cron secret in Supabase only. Never put them in GitHub or the app. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the function automatically.
+4. Open [SQL Editor](https://supabase.com/dashboard/project/pxbsdkxypwjrygxdquce/sql/new), run `phone-reminders.sql` from this folder, and wait for success.
+5. Copy the generated cron secret into Edge Function Secrets. In SQL Editor run:
    
    ```sql
    select decrypted_secret
@@ -30,8 +33,8 @@ Use the Supabase project at `https://supabase.com/dashboard/project/pxbsdkxypwjr
    where name = 'mackary_reminder_cron_secret';
    ```
    
-   Copy the result into the `REMINDER_CRON_SECRET` value, then save. Do not put it in GitHub or send it in chat.
-6. Schedule the daily sender in SQL Editor. Replace `YOUR_PUBLISHABLE_KEY` with the public key already present in `supabase-config.json`:
+   Paste the result as the value for `REMINDER_CRON_SECRET`, then save the secret.
+6. Schedule the daily check in SQL Editor. This uses the already-shared public key and sends no finance records:
    
    ```sql
    select cron.schedule(
@@ -42,7 +45,7 @@ Use the Supabase project at `https://supabase.com/dashboard/project/pxbsdkxypwjr
        url := 'https://pxbsdkxypwjrygxdquce.supabase.co/functions/v1/reminders/send-due',
        headers := jsonb_build_object(
          'Content-Type', 'application/json',
-         'apikey', 'YOUR_PUBLISHABLE_KEY',
+         'apikey', 'sb_publishable_L0bj50xZuChiAiffYhDung_IQFXyOxn',
          'x-reminder-cron-secret',
            (select decrypted_secret from vault.decrypted_secrets
             where name = 'mackary_reminder_cron_secret')
@@ -53,18 +56,19 @@ Use the Supabase project at `https://supabase.com/dashboard/project/pxbsdkxypwjr
    );
    ```
    
-   The schedule is 06:00 UTC, which is 08:00 in Zambia.
-7. After the function is deployed and secrets are saved, set `apiUrl` in the repository's root `push-config.json` to:
+   This runs at 06:00 UTC, or 08:00 in Zambia. Schedule it once.
+7. After deployment, set `apiUrl` in the repository's root `push-config.json` to:
    
    ```
    https://pxbsdkxypwjrygxdquce.supabase.co/functions/v1/reminders
    ```
    
-   Commit the file so GitHub Pages publishes it. The app will then show **Enable phone reminders** in **Settings**.
-8. On iPhone, add the app to the Home Screen, open the installed icon, then open **Settings → Background phone reminders → Enable phone reminders** and allow notifications. Press **Send test notification** to confirm.
+   Save the change to GitHub. Once GitHub Pages updates, the app will show **Enable phone reminders** in **Settings**.
 
-## Delivery schedule
+## Enable on the phone
 
-The daily sender checks at 8:00 a.m. Zambia time. Bills use the chosen lead time and due date, debts remind three days before and on the due date, and expected income reminders arrive on the first day of the month. An internet connection and granted phone notification permission are required. On iPhone, web push requires iOS/iPadOS 16.4 or newer and the app installed to the Home Screen.
+On iPhone, add MACKARY FINANCE to the Home Screen and open it from that icon. Open **Settings → Background phone reminders → Enable phone reminders** and allow notifications. Use **Send test notification** to confirm delivery. iPhone web push requires iOS/iPadOS 16.4 or later.
 
-To stop a phone, choose **Turn off phone reminders** in app Settings. This deletes that device's reminder schedule and push subscription from the database.
+The daily sender checks at 8:00 a.m. Zambia time. Bills follow the chosen lead time and due date, debts remind three days before and on the due date, and expected income reminds on the first day of the expected month. Internet access and notification permission are required.
+
+To stop reminders on a device, choose **Turn off phone reminders** in the app. This removes that phone's push subscription and reminder schedule from Supabase.
