@@ -57,13 +57,7 @@ Project: [Supabase Dashboard](https://supabase.com/dashboard/project/pxbsdkxypwj
    ```
    
    This runs at 06:00 UTC, or 08:00 in Zambia. Schedule it once.
-7. After deployment, set `apiUrl` in the repository's root `push-config.json` to:
-   
-   ```
-   https://pxbsdkxypwjrygxdquce.supabase.co/functions/v1/reminders
-   ```
-   
-   Save the change to GitHub. Once GitHub Pages updates, the app will show **Enable phone reminders** in **Settings**.
+7. The app is now pointed at the deployed function in the repository's root `push-config.json`. Once GitHub Pages updates, open **Settings** and choose **Enable phone reminders**.
 
 ## Enable on the phone
 
